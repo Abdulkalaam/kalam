@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shared STL Gallery</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .site-header {
+      padding: 1.5rem 2rem;
+      background: linear-gradient(120deg, #1d4ed8, #7c3aed);
+      color: white;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.6);
+    }
+
+    .site-header h1 { font-size: 2rem; margin-bottom: 0.4rem; }
+    .site-header p { font-size: 0.95rem; opacity: 0.9; }
+
+    .content {
+      flex: 1;
+      padding: 1.5rem 2rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .upload-section, .gallery-section {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.8);
+    }
+
+    .upload-section h2, .gallery-section h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .upload-section p {
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+      color: #cbd5f5;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1.4rem;
+      background: linear-gradient(135deg, #22c55e, #14b8a6);
+      color: #0b1120;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.5);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      margin-bottom: 0.5rem;
+    }
+    .file-label input[type="file"] { display: none; }
+    .file-label:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 14px 30px rgba(16, 185, 129, 0.65);
+    }
+
+    .note { font-size: 0.8rem; color: #9ca3af; }
+    .status { font-size: 0.8rem; color: #a5b4fc; margin-top: 0.4rem; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-top: 0.75rem;
+    }
+
+    .model-card {
+      background: #020617;
+      border-radius: 1rem;
+      padding: 0.9rem 0.9rem 1rem;
+      border: 1px solid rgba(75, 85, 99, 0.7);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .model-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 70%;
+    }
+
+    .model-meta {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      text-align: right;
+    }
+
+    .model-actions {
+      margin-top: 0.4rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-link {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid #38bdf8;
+      font-size: 0.75rem;
+      text-decoration: none;
+      color: #e0f2fe;
+      background: rgba(15, 23, 42, 0.9);
+      cursor: pointer;
+    }
+    .btn-link:hover {
+      background: #0ea5e9;
+      color: #0b1120;
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 0.85rem;
+      font-size: 0.8rem;
+      color: #9ca3af;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      background: #020617;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Shared STL Gallery</h1>
+    <p>Upload your STL files and see everyone’s uploads</p>
+  </header>
+
+  <main class="content">
+    <section class="upload-section">
+      <h2>Upload STL File</h2>
+      <p>Select one or more <strong>.stl</strong> files to add to the shared gallery.</p>
+
+      <label class="file-label">
+        <input type="file" id="stlInput" accept=".stl" multiple />
+        Choose STL Files
+      </label>
+
+      <p class="note">Files are stored in Firebase. Anyone with this site link can see/download them.</p>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section class="gallery-section">
+      <h2>STL Gallery</h2>
+      <div id="gallery" class="gallery-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Shared STL Gallery • Firebase</p>
+  </footer>
+
+  <!-- Firebase SDK (modular v11) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-storage.js";
+    import {
+      getFirestore, collection, addDoc,
+      onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+    // 🔴 REPLACE THIS CONFIG WITH YOUR OWN FROM FIREBASE CONSOLE 🔴
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    // 🔴 END CONFIG 🔴
+
+    const app = initializeApp(firebaseConfig);
+    const storage = getStorage(app);
+    const db = getFirestore(app);
+
+    const fileInput = document.getElementById("stlInput");
+    const gallery   = document.getElementById("gallery");
+    const statusEl  = document.getElementById("status");
+
+    fileInput.addEventListener("change", handleFiles);
+
+    async function handleFiles(evt) {
+      const files = Array.prototype.slice.call(evt.target.files || []);
+      if (!files.length) return;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        if (file.name.toLowerCase().slice(-4) !== ".stl") {
+          alert('"' + file.name + '" is not an STL file.');
+          continue;
+        }
+
+        try {
+          statusEl.textContent = "Uploading " + file.name + "...";
+          console.log("Uploading:", file.name, file.size);
+
+          const path    = "uploads/" + Date.now() + "_" + file.name;
+          const fileRef = ref(storage, path);
+
+          await uploadBytes(fileRef, file);
+          const url = await getDownloadURL(fileRef);
+          console.log("Uploaded. URL:", url);
+
+          await addDoc(collection(db, "stlFiles"), {
+            name: file.name,
+            size: file.size,
+            url:  url,
+            createdAt: serverTimestamp()
+          });
+          console.log("Metadata saved to Firestore");
+
+          statusEl.textContent = "Uploaded " + file.name;
+        } catch (err) {
+          console.error("Upload error:", err);
+          statusEl.textContent = "Error uploading: " + (err.code || err.message);
+        }
+      }
+
+      fileInput.value = "";
+      setTimeout(function () { statusEl.textContent = ""; }, 4000);
+    }
+
+    // Live gallery: listen to Firestore
+    const q = query(collection(db, "stlFiles"), orderBy("createdAt", "desc"));
+
+    onSnapshot(
+      q,
+      function (snapshot) {
+        console.log("Snapshot size:", snapshot.size);
+        gallery.innerHTML = "";
+
+        snapshot.forEach(function (docSnap) {
+          const data = docSnap.data();
+          const name = data.name || "Unnamed";
+          const size = data.size || 0;
+          const url  = data.url  || "#";
+
+          const card = document.createElement("div");
+          card.className = "model-card";
+
+          const header = document.createElement("div");
+          header.className = "model-header";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "model-name";
+          nameEl.title = name;
+          nameEl.textContent = name;
+
+          const metaEl = document.createElement("div");
+          metaEl.className = "model-meta";
+          metaEl.textContent = formatFileSize(size);
+
+          header.appendChild(nameEl);
+          header.appendChild(metaEl);
+
+          const actions = document.createElement("div");
+          actions.className = "model-actions";
+
+          const link = document.createElement("a");
+          link.className = "btn-link";
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = "Download / View";
+
+          actions.appendChild(link);
+          card.appendChild(header);
+          card.appendChild(actions);
+
+          gallery.appendChild(card);
+        });
+      },
+      function (err) {
+        console.error("onSnapshot error:", err);
+        statusEl.textContent = "Error loading gallery: " + (err.code || err.message);
+      }
+    );
+
+    function formatFileSize(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      const size = bytes / Math.pow(1024, i);
+      return size.toFixed(1) + " " + units[i];
+    }
+  </script>
+</body>
+</html>
